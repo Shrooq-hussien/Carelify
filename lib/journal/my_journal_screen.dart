@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/storage/journal_repository.dart';
 
 import '../activities/activity_screen.dart';
 import '../ai/ai_screen.dart';
@@ -17,7 +17,6 @@ class MyJournalScreen extends StatefulWidget {
 }
 
 class _MyJournalScreenState extends State<MyJournalScreen> {
-  static const String _storageKey = 'journal_entries_list_v1';
 
   bool _loading = true;
   final List<dynamic> _todayEntries = [];
@@ -53,22 +52,10 @@ class _MyJournalScreenState extends State<MyJournalScreen> {
   }
 
   Future<void> _loadEntries() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
     final todayIso = DateTime.now().toIso8601String().split('T').first;
 
-    final all = [];
-  
-    if (raw != null && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        for (final item in decoded) {
-          if (item is Map) {
-            all.add(Map<String, dynamic>.from(item));
-          }
-        }
-      }
-    }
+    // Decrypts (and migrates legacy plain-text entries on first read).
+    final all = await JournalRepository.load();
 
     final  List<dynamic>todayList = [];
     final  List<dynamic> prevList = [];

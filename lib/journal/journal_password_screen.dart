@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/storage/secure_vault.dart';
+
 import 'my_journal_screen.dart';
 
 class JournalPasswordScreen extends StatefulWidget {
@@ -18,7 +20,6 @@ class JournalPasswordScreen extends StatefulWidget {
 class _JournalPasswordScreenState extends State<JournalPasswordScreen> {
   static const String _kJournalPrivacyDoneKey = 'journal_privacy_setup_done_v1';
   static const String _kJournalHasPasswordKey = 'journal_has_password_v1';
-  static const String _kJournalPasswordValueKey = 'journal_password_value_v1';
 
   final TextEditingController _passCtrl = TextEditingController();
   final TextEditingController _confirmCtrl = TextEditingController();
@@ -78,20 +79,22 @@ class _JournalPasswordScreenState extends State<JournalPasswordScreen> {
         _errorText = null;
       });
 
-      await prefs.setString(_kJournalPasswordValueKey, pass);
+      // Stored as a salted hash in the platform keystore (never plain text).
+      await SecureVault.instance.setPassword(pass);
       await prefs.setBool(_kJournalHasPasswordKey, true);
       await prefs.setBool(_kJournalPrivacyDoneKey, true);
 
       await _openJournal();
     } else {
-      final savedPass = prefs.getString(_kJournalPasswordValueKey) ?? '';
-      if (savedPass.isEmpty) {
+      // Older builds stored the password in plain text: convert it first.
+      await SecureVault.instance.migrateLegacyPassword();
+      if (!await SecureVault.instance.hasPassword()) {
         await prefs.setBool(_kJournalHasPasswordKey, false);
         await _openJournal();
         return;
       }
 
-      if (pass != savedPass) {
+      if (!await SecureVault.instance.verifyPassword(pass)) {
         setState(() {
           _errorText = _tr(
             'Incorrect password. Try again.',

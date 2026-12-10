@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/storage/journal_repository.dart';
+import '../safety/risk_prompt.dart';
 
 class JournalEntryScreen extends StatefulWidget {
   final Map<String, dynamic>? existingEntry;
@@ -18,7 +19,6 @@ class JournalEntryScreen extends StatefulWidget {
 
 class _JournalEntryScreenState extends State<JournalEntryScreen> {
   static const int _maxChars = 1000;
-  static const String _storageKey = 'journal_entries_list_v1';
 
   late final TextEditingController _titleCtrl;
   late final TextEditingController _bodyCtrl;
@@ -234,24 +234,16 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
       'isDraft': isDraft,
     };
 
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
-    final items = [];
-
-    if (raw != null && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        for (final e in decoded) {
-          if (e is Map) {
-            items.add(Map<String, dynamic>.from(e));
-          }
-        }
-      }
-    }
-
+    // Encrypted at rest (see core/storage). Legacy plain entries are migrated.
+    final items = await JournalRepository.load();
     items.removeWhere((e) => e['id'] == entry['id']);
     items.insert(0, entry);
-    await prefs.setString(_storageKey, jsonEncode(items));
+    await JournalRepository.save(items);
+
+    // Additive safety net (SRS FR-JRN-002 / FR-SAF-004): if the text sounds
+    // heavy, gently offer support options. Drafts are checked too.
+    if (!mounted) return;
+    await RiskPrompt.maybeShow(context, '$title $content', trigger: 'journal');
 
     if (!mounted) return;
     Navigator.pop(context, entry);
