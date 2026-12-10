@@ -1,3 +1,5 @@
+import 'package:carelify/core/app_globals.dart';
+import 'package:carelify/safety/help_overlay.dart';
 import 'package:carelify/splash/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'; // <--- إضافة هذا السطر
@@ -33,6 +35,12 @@ class CarelifyApp extends StatelessWidget {
             return MaterialApp(
               debugShowCheckedModeBanner: false,
               title: 'Carelify',
+              navigatorKey: appNavigatorKey,
+              // Always-visible "I need help" button on every screen (FR-SAF-003).
+              builder: (context, child) => HelpOverlay(
+                locale: currentLocale,
+                child: child ?? const SizedBox.shrink(),
+              ),
 
               themeMode: currentMode,
               theme: ThemeData.light().copyWith(
