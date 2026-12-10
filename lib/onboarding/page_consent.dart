@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/consent/consent_repository.dart';
+
 class PageConsent extends StatefulWidget {
   const PageConsent({super.key});
 
@@ -8,9 +10,28 @@ class PageConsent extends StatefulWidget {
 }
 
 class _PageConsentState extends State<PageConsent> {
-  bool _dataStorage = true;
-  bool _useAI = true;
-  bool _clinicianConnection = true;
+  // Consent must be an active choice: everything starts OFF (FR-ONB-002).
+  bool _dataStorage = false;
+  bool _useAI = false;
+  bool _clinicianConnection = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final d = await ConsentRepository.get(ConsentRepository.dataStorage);
+    final a = await ConsentRepository.get(ConsentRepository.ai);
+    final c = await ConsentRepository.get(ConsentRepository.clinician);
+    if (!mounted) return;
+    setState(() {
+      _dataStorage = d;
+      _useAI = a;
+      _clinicianConnection = c;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,19 +65,28 @@ class _PageConsentState extends State<PageConsent> {
             title: isAr ? 'تخزين البيانات' : 'Data Storage',
             subtitle: isAr ? 'أوافق على تخزين بياناتي بشكل آمن' : 'I agree to store my data securely to provide support.',
             value: _dataStorage,
-            onChanged: (val) => setState(() => _dataStorage = val),
+            onChanged: (val) {
+              setState(() => _dataStorage = val);
+              ConsentRepository.set(ConsentRepository.dataStorage, val);
+            },
           ),
           _buildSwitchTile(
             title: isAr ? 'استخدام الذكاء الاصطناعي' : 'Use of AI',
             subtitle: isAr ? 'أوافق على استخدام ميزات الذكاء الاصطناعي' : 'I agree to use AI features to receive personalized insights.',
             value: _useAI,
-            onChanged: (val) => setState(() => _useAI = val),
+            onChanged: (val) {
+              setState(() => _useAI = val);
+              ConsentRepository.set(ConsentRepository.ai, val);
+            },
           ),
           _buildSwitchTile(
             title: isAr ? 'الربط مع الطبيب (اختياري)' : 'Clinician Connection (Optional)',
             subtitle: isAr ? 'أوافق على مشاركة البيانات مع الطبيب مستقبلاً' : 'I agree to the option of sharing data with a clinician.',
             value: _clinicianConnection,
-            onChanged: (val) => setState(() => _clinicianConnection = val),
+            onChanged: (val) {
+              setState(() => _clinicianConnection = val);
+              ConsentRepository.set(ConsentRepository.clinician, val);
+            },
           ),
         ],
       ),

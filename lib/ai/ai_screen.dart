@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/consent/consent_repository.dart';
+import '../safety/risk_prompt.dart';
+
 class AiChatScreen extends StatefulWidget {
   const AiChatScreen({super.key});
 
@@ -11,16 +14,38 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final List<ChatMessage> _messages = [
     ChatMessage(
-      text: "أهلاً بك يا روان! أنا رفيقك الذكي في Carelify 💙 كيف تشعرين اليوم؟ هل ترغبين في التحدث عن شيء ما؟",
+      text: "أهلاً بك! أنا مساعد Carelify الذكي 💙 لست أخصائياً نفسياً، لكن يمكنني أن أستمع وأقترح عليك بعض التمارين البسيطة. كيف تشعر اليوم؟",
       isUser: false,
       time: "الآن",
     ),
   ];
 
+  bool _aiAllowed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // AI features only run with the user's explicit consent (FR-ONB-002).
+    ConsentRepository.get(ConsentRepository.ai).then((v) {
+      if (mounted) setState(() => _aiAllowed = v);
+    });
+  }
+
   void _sendMessage() {
     if (_messageController.text.trim().isEmpty) return;
 
+    if (!_aiAllowed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('فعّل ميزات الذكاء الاصطناعي من الملف الشخصي > الخصوصية لاستخدام المحادثة.'),
+        ),
+      );
+      return;
+    }
+
     String userText = _messageController.text;
+    // Additive safety net: gently offer support if the message sounds heavy.
+    RiskPrompt.maybeShow(context, userText, trigger: 'ai_chat');
     setState(() {
       _messages.add(ChatMessage(text: userText, isUser: true, time: "الآن"));
       _messageController.clear();
@@ -32,7 +57,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       setState(() {
         _messages.add(
           ChatMessage(
-            text: "أنا هنا دائماً للاستماع إليكِ يا روان. تذكري أن كل خطوة صغيرة تقومي بها لنفسك تصنع فرقاً كبيراً ✨ هل تحبين أن نقوم بمرين تنفس سريع معاً؟",
+            text: "أنا هنا للاستماع. تذكّر أن كل خطوة صغيرة تقوم بها من أجل نفسك تصنع فرقاً ✨ هل تحب أن نجرب تمرين تنفس سريع معاً؟",
             isUser: false,
             time: "الآن",
           ),
@@ -74,7 +99,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1B365D)),
                 ),
                 Text(
-                  'متواجد دائماً لدعمك 🤖',
+                  'مساعد ذكي، لا يغني عن الأخصائي النفسي',
                   style: TextStyle(fontSize: 11, color: Color(0xFF139A9A)),
                 ),
               ],

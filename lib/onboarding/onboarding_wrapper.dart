@@ -20,6 +20,9 @@ class _OnboardingWrapperState extends State<OnboardingWrapper> {
   void _finishOnboarding() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool('hasSeenOnboarding', true);
+    // The disclaimer page cannot be skipped or swiped past (see build()), so
+    // reaching here means it was shown (FR-ONB-001).
+    await prefs.setString('disclaimer_ack_at', DateTime.now().toIso8601String());
 
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -36,16 +39,24 @@ class _OnboardingWrapperState extends State<OnboardingWrapper> {
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: isAr ? Alignment.centerLeft : Alignment.centerRight,
-              child: TextButton(
-                onPressed: _finishOnboarding,
-                child: Text(isAr ? 'تخطي' : 'Skip', style: const TextStyle(color: Colors.grey)),
-              ),
-            ),
+            // Skip only appears AFTER the language + disclaimer pages, so the
+            // scope disclaimer can never be bypassed (FR-ONB-001). Skipping the
+            // consent page just leaves every consent OFF.
+            if (_currentIndex >= 2)
+              Align(
+                alignment: isAr ? Alignment.centerLeft : Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _finishOnboarding,
+                  child: Text(isAr ? 'تخطي' : 'Skip', style: const TextStyle(color: Colors.grey)),
+                ),
+              )
+            else
+              const SizedBox(height: 48),
             Expanded(
               child: PageView(
                 controller: _pageController,
+                // Move only with the Next button, so pages cannot be swiped past.
+                physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (index) => setState(() => _currentIndex = index),
                 children: const [
                   PageLanguage(),

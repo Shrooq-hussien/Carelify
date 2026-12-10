@@ -24,11 +24,11 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
   Future<void> _loadPrivacySettings() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     setState(() {
-      _analyticsData = prefs.getBool('privacy_analytics') ?? true;
-      _aiDataProcessing = prefs.getBool('privacy_ai_processing') ?? true;
-      _shareHealthData = prefs.getBool('privacy_share_health') ?? false;
+      _analyticsData = prefs.getBool('privacy_analytics') ?? false;
+      _aiDataProcessing = prefs.getBool('consent_ai_v1') ?? false;
+      _shareHealthData = prefs.getBool('consent_clinician_v1') ?? false;
       _appLock = prefs.getBool('privacy_app_lock') ?? false;
-      _crashReports = prefs.getBool('privacy_crash_reports') ?? true;
+      _crashReports = prefs.getBool('privacy_crash_reports') ?? false;
     });
   }
 
@@ -125,7 +125,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
                       value: _aiDataProcessing,
                       onChanged: (val) {
                         setState(() => _aiDataProcessing = val);
-                        _toggleSetting('privacy_ai_processing', val);
+                        _toggleSetting('consent_ai_v1', val);
                       },
                       textColor: textColor,
                       subTextColor: subTextColor,
@@ -145,7 +145,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
                       value: _shareHealthData,
                       onChanged: (val) {
                         setState(() => _shareHealthData = val);
-                        _toggleSetting('privacy_share_health', val);
+                        _toggleSetting('consent_clinician_v1', val);
                       },
                       textColor: textColor,
                       subTextColor: subTextColor,
