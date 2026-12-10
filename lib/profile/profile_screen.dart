@@ -24,8 +24,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _displayName = 'Sara Ahmed';
-  String _email = 'sarah@example.com';
+  String _displayName = 'Carelify user';
+  String _email = '';
 
   // التفضيلات والحالات
   bool _isEnglish = true;
@@ -63,7 +63,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _displayName = '$firstName $lastName';
       } else if (savedEmail != null && savedEmail.contains('@')) {
         String rawName = savedEmail.split('@').first;
-        _displayName = '${rawName[0].toUpperCase()}${rawName.substring(1)} Ahmed';
+        _displayName = rawName.isEmpty
+            ? _displayName
+            : '${rawName[0].toUpperCase()}${rawName.substring(1)}';
       }
     });
   }

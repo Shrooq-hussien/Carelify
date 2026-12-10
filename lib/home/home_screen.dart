@@ -1,3 +1,5 @@
+import '../core/checkin/checkin_repository.dart';
+import '../safety/risk_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../assessment/assessment_screen.dart';
@@ -16,14 +18,14 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _userName = 'روان';
+  String _userName = '';
   int _selectedMoodIndex = 1;
   int _sleepHours = 7;
   final TextEditingController _noteController = TextEditingController();
 
   bool _hasCompletedAssessment = false;
   bool _isCheckedInToday = false;
-  int _streakCount = 7;
+  int _streakCount = 0;
   int _selectedIndex = 0;
 
   @override
@@ -48,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
     String? savedName = prefs.getString('user_name') ?? prefs.getString('email');
-    String displayName = 'روان';
+    String displayName = '';
 
     if (savedName != null && savedName.isNotEmpty) {
       if (savedName.contains('@')) {
@@ -59,12 +61,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    String todayKey = DateTime.now().toIso8601String().split('T').first;
-    bool checkedIn = prefs.getBool('check_in_$todayKey') ?? false;
+    bool checkedIn = await CheckInRepository.doneToday();
     
     // التحقق من مفتاح إتمام الاختبار
     bool assessmentDone = prefs.getBool('hasCompletedAssessment') ?? prefs.getBool('has_completed_assessment') ?? false;
-    int streak = prefs.getInt('streak_count') ?? 7;
+    int streak = await CheckInRepository.streak();
 
     setState(() {
       _userName = displayName;
@@ -84,24 +85,33 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _saveCheckIn() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String todayKey = DateTime.now().toIso8601String().split('T').first;
+    final String note = _noteController.text.trim();
 
-    await prefs.setBool('check_in_$todayKey', true);
-    await prefs.setInt('streak_count', _streakCount + 1);
-
-    setState(() {
-      _isCheckedInToday = true;
-      _streakCount += 1;
-    });
+    // Mood, sleep and note are really stored now (encrypted), and the streak
+    // is computed from real consecutive days instead of a counter.
+    await CheckInRepository.save(
+      mood: _selectedMoodIndex,
+      sleepHours: _sleepHours,
+      note: note,
+    );
+    final int streak = await CheckInRepository.streak();
+    _noteController.clear();
 
     if (!mounted) return;
+    setState(() {
+      _isCheckedInToday = true;
+      _streakCount = streak;
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(_tr('Check-in saved. Thank you for showing up.', 'تم حفظ تسجيل الحالة. شكراً لاهتمامك بنفسك.')),
         backgroundColor: const Color(0xFF139A9A),
       ),
     );
+
+    // Additive safety net: gently offer support if the note sounds heavy.
+    await RiskPrompt.maybeShow(context, note, trigger: 'checkin');
   }
 
   void _showAssessmentPromptDialog() {
@@ -200,13 +210,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           onPressed: () async {
                             Navigator.pop(context);
-                            // حفظ أنه تم إتمام الاختبار حتى يختفي
-                            SharedPreferences prefs = await SharedPreferences.getInstance();
-                            await prefs.setBool('hasCompletedAssessment', true);
-                            setState(() {
-                              _hasCompletedAssessment = true;
-                            });
-
+                            // NOTE: "assessment done" is now saved by AssessmentRepository
+                            // only after the user really finishes it (it used to be set on tap).
                             if (!mounted) return;
                             Navigator.push(
                               context,
@@ -265,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 13, color: subTextColor, fontWeight: FontWeight.w500),
             ),
             Text(
-              _userName,
+              _userName.isEmpty ? (isAr ? 'أهلاً بك' : 'Welcome') : _userName,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -449,13 +454,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                               ),
                               onPressed: () async {
-                                // بمجرد الضغط وإكمال الاختبار نخفيه نهائياً
-                                SharedPreferences prefs = await SharedPreferences.getInstance();
-                                await prefs.setBool('hasCompletedAssessment', true);
-                                setState(() {
-                                  _hasCompletedAssessment = true;
-                                });
-
+                                // "assessment done" is saved by AssessmentRepository on completion.
                                 if (!mounted) return;
                                 Navigator.push(
                                   context,
