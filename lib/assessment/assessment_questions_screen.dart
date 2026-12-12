@@ -15,6 +15,10 @@ class AssessmentQuestion {
   final String? stemEn;
   final String? stemAr;
 
+  /// If set, this question is only asked when at least one of these answers
+  /// is above 0 (the official wording is "If you checked off any problems").
+  final List<String>? onlyIfAnyPositive;
+
   AssessmentQuestion({
     required this.id,
     required this.questionEn,
@@ -22,6 +26,7 @@ class AssessmentQuestion {
     required this.options,
     this.stemEn,
     this.stemAr,
+    this.onlyIfAnyPositive,
   });
 }
 
@@ -30,6 +35,10 @@ class AssessmentQuestion {
 List<AssessmentQuestion> _scoredQuestions() {
   List<AssessmentOption> options() => [
         for (final o in frequencyOptions)
+          AssessmentOption(id: '${o.value}', textEn: o.en, textAr: o.ar),
+      ];
+  List<AssessmentOption> functionOptions() => [
+        for (final o in FunctionalImpact.options)
           AssessmentOption(id: '${o.value}', textEn: o.en, textAr: o.ar),
       ];
   return [
@@ -42,6 +51,13 @@ List<AssessmentQuestion> _scoredQuestions() {
         questionAr: Phq9.items[i].ar,
         options: options(),
       ),
+    AssessmentQuestion(
+      id: 'phq9_fn',
+      questionEn: FunctionalImpact.phq9En,
+      questionAr: FunctionalImpact.phq9Ar,
+      options: functionOptions(),
+      onlyIfAnyPositive: [for (var i = 1; i <= Phq9.itemCount; i++) 'phq9_$i'],
+    ),
     for (var i = 0; i < Gad7.items.length; i++)
       AssessmentQuestion(
         id: 'gad7_${i + 1}',
@@ -51,6 +67,13 @@ List<AssessmentQuestion> _scoredQuestions() {
         questionAr: Gad7.items[i].ar,
         options: options(),
       ),
+    AssessmentQuestion(
+      id: 'gad7_fn',
+      questionEn: FunctionalImpact.gad7En,
+      questionAr: FunctionalImpact.gad7Ar,
+      options: functionOptions(),
+      onlyIfAnyPositive: [for (var i = 1; i <= Gad7.itemCount; i++) 'gad7_$i'],
+    ),
   ];
 }
 
@@ -91,6 +114,35 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
   AssessmentRecord? _result;
   bool _saving = false;
 
+  bool _skipped(AssessmentQuestion q) {
+    final gate = q.onlyIfAnyPositive;
+    if (gate == null) return false;
+    return !gate.any((id) => (int.tryParse(_userAnswers[id] ?? '') ?? 0) > 0);
+  }
+
+  /// Functional-impact answer, ignoring a stale answer if the question is no
+  /// longer applicable (user went back and changed everything to 0).
+  int? _functionAnswer(String id) {
+    final q = _questions.firstWhere((q) => q.id == id);
+    if (_skipped(q)) return null;
+    return int.tryParse(_userAnswers[id] ?? '');
+  }
+
+  /// Next question that should actually be shown, or -1 if there is none.
+  int _nextIndex() {
+    for (var i = _currentIndex + 1; i < _questions.length; i++) {
+      if (!_skipped(_questions[i])) return i;
+    }
+    return -1;
+  }
+
+  int _prevIndex() {
+    for (var i = _currentIndex - 1; i >= 0; i--) {
+      if (!_skipped(_questions[i])) return i;
+    }
+    return -1;
+  }
+
   /// Scores, saves, routes to the Safety Flow if needed, then shows results.
   Future<void> _finish() async {
     if (_saving) return;
@@ -101,6 +153,8 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
       gad7: [for (var i = 1; i <= Gad7.itemCount; i++) int.parse(_userAnswers['gad7_$i']!)],
       sleep: _userAnswers['sleep'] ?? '',
       safetyAnswer: _userAnswers['safety'] ?? '',
+      phq9Function: _functionAnswer('phq9_fn'),
+      gad7Function: _functionAnswer('gad7_fn'),
     );
     await AssessmentRepository.save(record);
 
@@ -311,7 +365,7 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
     if (_result != null) return _buildResult(context, _result!, isAr);
     final question = _questions[_currentIndex];
     final selectedOption = _userAnswers[question.id];
-    final isLastQuestion = _currentIndex == _questions.length - 1;
+    final isLastQuestion = _nextIndex() == -1;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -458,8 +512,9 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
                       backgroundColor: Colors.white,
                     ),
                     onPressed: () {
-                      if (_currentIndex > 0) {
-                        setState(() => _currentIndex--);
+                      final prev = _prevIndex();
+                      if (prev != -1) {
+                        setState(() => _currentIndex = prev);
                       } else {
                         widget.onBackToStart();
                       }
@@ -494,7 +549,7 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
                             if (isLastQuestion) {
                               _finish();
                             } else {
-                              setState(() => _currentIndex++);
+                              setState(() => _currentIndex = _nextIndex());
                             }
                           }
                         : null,

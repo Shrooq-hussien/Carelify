@@ -49,11 +49,29 @@ void main() {
       expect(Gad7.bandFor(21), SeverityBand.severe);
     });
 
+    test('official stem wording', () {
+      expect(Gad7.stemEn,
+          'Over the last 2 weeks, how often have you been bothered by the following problems?');
+      expect(Phq9.stemEn,
+          'Over the last 2 weeks, how often have you been bothered by any of the following problems?');
+    });
+
     test('sum and item count', () {
       expect(Gad7.score([3, 3, 3, 3, 3, 3, 3]).total, 21);
       expect(Gad7.items.length, 7);
       expect(Phq9.items.length, 9);
       expect(() => Gad7.score([1, 1]), throwsArgumentError);
+    });
+  });
+
+  group('instrument wording (checked against the official forms)', () {
+    test('PHQ-9 items 7-9 and functional question', () {
+      expect(Phq9.items[6].en,
+          'Trouble concentrating on things, such as reading the newspaper or watching television');
+      expect(Phq9.items[8].en,
+          'Thoughts that you would be better off dead or of hurting yourself in some way');
+      expect(FunctionalImpact.options.length, 4);
+      expect(FunctionalImpact.options.first.en, 'Not difficult at all');
     });
   });
 

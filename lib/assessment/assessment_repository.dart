@@ -15,6 +15,10 @@ class AssessmentRecord {
   final List<int> gad7;
   final String sleep;
   final String safetyAnswer;
+
+  /// Unscored functional-impact answers (0-3), null if not asked.
+  final int? phq9Function;
+  final int? gad7Function;
   final int phq9Total;
   final int gad7Total;
   final SeverityBand phq9Band;
@@ -27,6 +31,8 @@ class AssessmentRecord {
     required this.gad7,
     required this.sleep,
     required this.safetyAnswer,
+    this.phq9Function,
+    this.gad7Function,
     required this.phq9Total,
     required this.gad7Total,
     required this.phq9Band,
@@ -40,6 +46,8 @@ class AssessmentRecord {
     required List<int> gad7,
     required String sleep,
     required String safetyAnswer,
+    int? phq9Function,
+    int? gad7Function,
     DateTime? now,
   }) {
     final p = Phq9.score(phq9);
@@ -53,6 +61,8 @@ class AssessmentRecord {
       gad7: gad7,
       sleep: sleep,
       safetyAnswer: safetyAnswer,
+      phq9Function: phq9Function,
+      gad7Function: gad7Function,
       phq9Total: p.total,
       gad7Total: g.total,
       phq9Band: p.band,
@@ -67,6 +77,8 @@ class AssessmentRecord {
         'gad7': gad7,
         'sleep': sleep,
         'safetyAnswer': safetyAnswer,
+        'phq9Function': phq9Function,
+        'gad7Function': gad7Function,
         'phq9Total': phq9Total,
         'gad7Total': gad7Total,
         'phq9Band': phq9Band.name,

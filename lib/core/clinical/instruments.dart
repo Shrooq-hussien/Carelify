@@ -33,6 +33,28 @@ const List<ResponseOption> frequencyOptions = [
   ResponseOption(3, 'Nearly every day', 'تقريباً كل يوم'),
 ];
 
+/// The final, UNSCORED question on both the PHQ-9 and the GAD-7: how much the
+/// problems affect work, home and relationships. It is kept for the clinician
+/// summary and is NOT added to the total.
+class FunctionalImpact {
+  FunctionalImpact._();
+
+  static const String phq9En =
+      'If you checked off any problems, how difficult have these problems made it for you to do your work, take care of things at home, or get along with other people?';
+  static const String phq9Ar =
+      'إذا كانت لديك أي من هذه المشكلات، فما مدى صعوبة أن تجعل هذه المشكلات قيامك بعملك أو رعاية شؤونك في المنزل أو التعامل مع الآخرين؟';
+  static const String gad7En =
+      'If you checked any problems, how difficult have they made it for you to do your work, take care of things at home, or get along with other people?';
+  static const String gad7Ar = phq9Ar;
+
+  static const List<ResponseOption> options = [
+    ResponseOption(0, 'Not difficult at all', 'ليست صعبة على الإطلاق'),
+    ResponseOption(1, 'Somewhat difficult', 'صعبة نوعاً ما'),
+    ResponseOption(2, 'Very difficult', 'صعبة جداً'),
+    ResponseOption(3, 'Extremely difficult', 'صعبة للغاية'),
+  ];
+}
+
 enum SeverityBand { minimal, mild, moderate, moderatelySevere, severe }
 
 class ScoreResult {
@@ -45,10 +67,11 @@ class Phq9 {
   Phq9._();
   static const int itemCount = 9;
   static const int maxScore = 27;
+  // Official stem: "...bothered by any of the following problems?"
   static const String stemEn =
-      'Over the last 2 weeks, how often have you been bothered by:';
+      'Over the last 2 weeks, how often have you been bothered by any of the following problems?';
   static const String stemAr =
-      'خلال الأسبوعين الماضيين، كم مرة أزعجتك المشكلات التالية:';
+      'خلال الأسبوعين الماضيين، كم مرة أزعجتك أي من المشكلات التالية؟';
 
   /// Index of the self-harm / death-thoughts item (the 9th item).
   static const int safetyItemIndex = 8;
@@ -65,16 +88,16 @@ class Phq9 {
     InstrumentItem('Poor appetite or overeating',
         'ضعف الشهية أو الإفراط في الأكل'),
     InstrumentItem(
-        'Feeling bad about yourself, or that you are a failure or have let yourself or your family down',
+        'Feeling bad about yourself \u2014 or that you are a failure or have let yourself or your family down',
         'الشعور بالسوء تجاه نفسك، أو أنك فاشل، أو أنك خذلت نفسك أو أسرتك'),
     InstrumentItem(
-        'Trouble concentrating on things, such as reading or watching television',
-        'صعوبة في التركيز على الأشياء، مثل القراءة أو مشاهدة التلفاز'),
+        'Trouble concentrating on things, such as reading the newspaper or watching television',
+        'صعوبة في التركيز على الأشياء، مثل قراءة الصحيفة أو مشاهدة التلفاز'),
     InstrumentItem(
-        'Moving or speaking so slowly that other people could have noticed, or the opposite: being so fidgety or restless that you have been moving around a lot more than usual',
+        'Moving or speaking so slowly that other people could have noticed? Or the opposite \u2014 being so fidgety or restless that you have been moving around a lot more than usual',
         'التحرك أو التحدث ببطء شديد لدرجة أن الآخرين لاحظوا ذلك، أو العكس: التوتر والحركة الزائدة عن المعتاد'),
     InstrumentItem(
-        'Thoughts that you would be better off dead, or of hurting yourself in some way',
+        'Thoughts that you would be better off dead or of hurting yourself in some way',
         'أفكار بأنك ستكون أفضل حالاً لو كنت ميتاً، أو أفكار بإيذاء نفسك بطريقة ما'),
   ];
 
@@ -107,8 +130,11 @@ class Gad7 {
   Gad7._();
   static const int itemCount = 7;
   static const int maxScore = 21;
-  static const String stemEn = Phq9.stemEn;
-  static const String stemAr = Phq9.stemAr;
+  // Official stem: "...bothered by the following problems?"
+  static const String stemEn =
+      'Over the last 2 weeks, how often have you been bothered by the following problems?';
+  static const String stemAr =
+      'خلال الأسبوعين الماضيين، كم مرة أزعجتك المشكلات التالية؟';
 
   static const List<InstrumentItem> items = [
     InstrumentItem(

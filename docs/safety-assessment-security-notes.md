@@ -19,6 +19,10 @@ Branch: `feature/safety-assessment-security` (8 commits on top of `main`).
 ## MUST be reviewed by the clinical advisor before any real user
 1. Hotline numbers + wording in `lib/safety/safety_resources.dart` and `safety_flow_screen.dart`.
 2. Arabic wording of PHQ-9/GAD-7 in `lib/core/clinical/instruments.dart` (replace with a validated Arabic version).
+   The ENGLISH wording was checked item by item against the official PHQ-9 / GAD-7 forms (including the unscored
+   "how difficult have these problems made it..." question, asked only if at least one item is above 0).
+   Licence statement on the official forms: "No permission required to reproduce, translate, display or distribute."
+   Record that in the SRS FR-SCR-005 compliance log.
 3. Phrase lists in `lib/core/clinical/risk_detector.dart` (false negatives AND false positives).
 4. Result wording in `assessment_questions_screen.dart` (`_recommendation`).
 5. Licensing/terms of every instrument (SRS FR-SCR-005). The custom "how safe do you feel" question is
