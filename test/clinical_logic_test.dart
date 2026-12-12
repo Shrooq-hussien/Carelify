@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:carelify/core/analytics/trend.dart';
 import 'package:carelify/core/checkin/streak.dart';
 import 'package:carelify/core/clinical/instruments.dart';
 import 'package:carelify/core/clinical/risk_detector.dart';
@@ -104,6 +105,38 @@ void main() {
     });
     test('works across month boundary', () {
       expect(computeStreak(['2026-12-01', '2026-11-30'], DateTime(2026, 12, 1)), 2);
+    });
+  });
+
+  group('dashboard trend helpers', () {
+    test('lastNOldestFirst reverses and truncates', () {
+      expect(lastNOldestFirst([5, 4, 3, 2, 1], 3), [3, 4, 5]);
+      expect(lastNOldestFirst([2, 1], 14), [1, 2]);
+      expect(lastNOldestFirst(<int>[], 5), <int>[]);
+    });
+    test('changeSinceLast is newest minus previous', () {
+      expect(changeSinceLast([12, 15, 9]), -3);
+      expect(changeSinceLast([8, 8]), 0);
+      expect(changeSinceLast([8]), null);
+      expect(changeSinceLast([]), null);
+    });
+    test('average', () {
+      expect(average([6, 7, 8]), 7.0);
+      expect(average(<int>[]), null);
+    });
+    test('moodLevel flips so higher is better', () {
+      expect(moodLevel(0), 4);
+      expect(moodLevel(4), 0);
+      expect(moodLevel(1), 3);
+      expect(moodLevel(9), 0);
+      expect(moodLevel(-2), 4);
+    });
+    test('bandFromName round-trips every band', () {
+      for (final b in SeverityBand.values) {
+        expect(bandFromName(b.name), b);
+      }
+      expect(bandFromName('nonsense'), null);
+      expect(bandFromName(null), null);
     });
   });
 }

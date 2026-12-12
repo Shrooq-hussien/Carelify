@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/clinical/instruments.dart';
+import '../core/clinical/severity_labels.dart';
 import '../safety/safety_service.dart';
 import 'assessment_repository.dart';
 
@@ -115,20 +116,7 @@ class _AssessmentQuestionsScreenState extends State<AssessmentQuestionsScreen> {
     });
   }
 
-  String _bandLabel(SeverityBand b, bool isAr) {
-    switch (b) {
-      case SeverityBand.minimal:
-        return isAr ? 'ضئيل' : 'Minimal';
-      case SeverityBand.mild:
-        return isAr ? 'خفيف' : 'Mild';
-      case SeverityBand.moderate:
-        return isAr ? 'متوسط' : 'Moderate';
-      case SeverityBand.moderatelySevere:
-        return isAr ? 'متوسط إلى شديد' : 'Moderately severe';
-      case SeverityBand.severe:
-        return isAr ? 'شديد' : 'Severe';
-    }
-  }
+  String _bandLabel(SeverityBand b, bool isAr) => bandLabel(b, isAr);
 
   /// Wording follows Handbook Ch. 1.1 / 10.2: a severity band and a
   /// recommendation, never a diagnosis.

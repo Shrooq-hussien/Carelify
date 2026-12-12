@@ -13,6 +13,7 @@ Branch: `feature/safety-assessment-security` (8 commits on top of `main`).
 | Journal / check-in / assessment data | plain JSON | AES-256 + HMAC, key in Keystore/Keychain |
 | Consent | pre-ticked, never saved | OFF by default, saved with timestamps |
 | Check-in | saved only a flag; fake streak of 7 | mood + sleep + note saved; real streak |
+| Dashboard | placeholder text | real PHQ-9/GAD-7 + mood trends, safety shown in its own card |
 | Onboarding | Skip bypassed the disclaimer | disclaimer cannot be skipped |
 
 ## MUST be reviewed by the clinical advisor before any real user
